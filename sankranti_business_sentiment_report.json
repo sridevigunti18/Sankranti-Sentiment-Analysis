@@ -2,7 +2,7 @@
     "project_name": "Sankranti Business Sentiment Analysis",
     "festival": "Sankranti and Pongal",
     "festival_year": 2027,
-    "analysis_date": "2026-12-05T11:59:15.561639",
+    "analysis_date": "2026-12-07T09:08:56.186386",
     "currency": "INR",
     "revenue_unit": "Crores",
     "research_scope": "Five South Indian states: Andhra Pradesh, Telangana, Tamil Nadu, Kerala and Karnataka",
@@ -23,7 +23,7 @@
             "market_demand": [],
             "sales_trends": [],
             "qualitative_business_outlook": "Insufficient Data",
-            "business_summary": "The supplied evidence consists of only a single historical news snippet from January 2026 describing a family Sankranti custom in Andhra Pradesh. There are no current, independent, state-specific commercial indicators or revenue figures for the upcoming 2027 festival. Consequently, the business outlook is categorized as Insufficient Data. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
+            "business_summary": "The supplied evidence consists of a single 2026 historical article regarding a cultural Sankranti tradition in Andhra Pradesh. There are no independent, current, state-specific commercial indicators or revenue figures for the upcoming 2027 festival. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
             "verified_revenue": null,
             "historical_revenue_mentions": [],
             "sources": [
@@ -47,7 +47,7 @@
             "market_demand": [],
             "sales_trends": [],
             "qualitative_business_outlook": "Insufficient Data",
-            "business_summary": "The available evidence regarding the 2027 Sankranti festival in Telangana consists only of a policy discussion on subsidised grocery baskets from late October 2026. Other sources pertain to historical celebrations or sales in 2025 and 2026. Because there is only a single recent policy discussion and no independent commercial indicators or realized 2027 sales data, the qualitative business outlook is Insufficient Data. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
+            "business_summary": "The provided sources contain only historical reports from 2025 and 2026, as well as a policy consideration from late 2026 regarding subsidised groceries in Telangana. There are no independent, current, state-specific commercial indicators or realized revenue figures for the upcoming 2027 Sankranti festival. Therefore, the business outlook is classified as Insufficient Data. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
             "verified_revenue": null,
             "historical_revenue_mentions": [],
             "sources": [
@@ -91,22 +91,39 @@
         },
         {
             "state": "Tamil Nadu",
-            "status": "Analysis Error",
+            "status": "Historical Indicators Available",
             "current_business_indicator_count": 0,
             "independent_current_publishers": 0,
             "consumer_spending": [],
-            "market_demand": [],
-            "sales_trends": [],
+            "market_demand": [
+                {
+                    "source_id": 3,
+                    "finding": "Bumper sugarcane harvest ahead of Pongal in Trichy",
+                    "evidence_reference": "Tamil Nadu: Bumper sugarcane harvest brings cheer to farmers in Trichy ahead of Pongal - ChiniMandi"
+                },
+                {
+                    "source_id": 4,
+                    "finding": "Demand grows to increase Tamil Nadu's Pongal gift package",
+                    "evidence_reference": "From Rs 3,000 To Rs 5,000? Demand Grows To Increase Tamil Nadu’s Pongal Gift Package - News18"
+                }
+            ],
+            "sales_trends": [
+                {
+                    "source_id": 1,
+                    "finding": "TASMAC alcohol sales reached Rs 518 crore during Pongal",
+                    "evidence_reference": "Tamil Nadu: TASMAC alcohol sales touch Rs 518 crore during Pongal - DT Next"
+                }
+            ],
             "qualitative_business_outlook": "Insufficient Data",
-            "business_summary": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+            "business_summary": "The supplied sources provide historical data regarding the 2026 Pongal festival in Tamil Nadu, including alcohol sales and agricultural production, along with policy demands for gift packages. There is insufficient independent current pre-festival evidence for the upcoming 2027 festival to establish a definitive qualitative business outlook. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
             "verified_revenue": null,
             "historical_revenue_mentions": [
                 {
                     "source_id": 1,
-                    "reported_amount_text": "₹850 Crore",
-                    "reported_amount_crores": 850.0,
+                    "reported_amount_text": "Rs 518 crore",
+                    "reported_amount_crores": 518.0,
                     "published_year": 2026,
-                    "source_title": "TASMAC Sets New Record with ₹850 Crore Liquor Sales During Pongal - News Today | First with the news - News Today",
+                    "source_title": "Tamil Nadu: TASMAC alcohol sales touch Rs 518 crore during Pongal - DT Next",
                     "state_attribution_in_source": true,
                     "counts_toward_2027_revenue": false,
                     "note": "Historical reported figure only; not 2027 revenue and not included in regional consolidation."
@@ -115,11 +132,11 @@
             "sources": [
                 {
                     "source_id": 1,
-                    "title": "TASMAC Sets New Record with ₹850 Crore Liquor Sales During Pongal - News Today | First with the news - News Today",
-                    "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNOGZkVVFjQ1h2QWRBdTBfdWxTdXNtSVpOQ3Vxb21DX2JDckl6ZEkzQVFYdVNpX2tnZFBIX2lUcHZkWTlGMEpSZXRKZWZYQlB6NUtZQlUwTVJ6VTJuSVd6ZHBaa0U3RkdpZG9zSUl6TXVKWUMzcVM1bEV2dWhXZHRCakxEa0doaEgyZFVHeDV0UWwxbWlLdWxxRUx0eXlpalVUOTlhNkhKNExfb2VRaXM0?oc=5",
-                    "publisher": "News Today",
-                    "published_date": "Mon, 19 Jan 2026 08:00:00 GMT",
-                    "snippet": "TASMAC Sets New Record with ₹850 Crore Liquor Sales During Pongal - News Today | First with the news News Today",
+                    "title": "Tamil Nadu: TASMAC alcohol sales touch Rs 518 crore during Pongal - DT Next",
+                    "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOSmVBc3RBbGQ2VVdkcEhfeEU1aG9YMjAtN1pGS1lLOEFEbHUycVBaa1d6anh5RXJWQW9LWkVBNC1WU0hQUk1uZWNwNG5qeU9uU3pkbFg4eGd4bF9DckxHV01qNzBPeldWYnZubUg3ODNDT2RIdnlNaEJpWkZhY2lUWWFzaElabXpoZ2VJSVp5eXVINTN0TXg0VFFJSVpyZTk1NWdj0gGwAUFVX3lxTFBqX29nU2NuNXJqaXpJLXBaRUNvaFFWNGVES1hlNm5RRDFnZGhTSzg5NkFnSTBMQkNfNTQ1SlhnYXduT3hlQ0U4a3Ezbzk5QnRwVFZ5TGFIS3JsLXNnMTVvaU5YbDh2NmJrNWdodzdiZ1loMDBZNXVvOUZwZ181bTREa3RIdzZjWjNpb09hNzlFNndUUmdYODNmdEJiU1N0NkhCeDBuQWxOWFBpM09iODBL?oc=5",
+                    "publisher": "DT Next",
+                    "published_date": "Sat, 17 Jan 2026 08:00:00 GMT",
+                    "snippet": "Tamil Nadu: TASMAC alcohol sales touch Rs 518 crore during Pongal DT Next",
                     "evidence_type": "Historical Business Indicator"
                 },
                 {
@@ -133,20 +150,20 @@
                 },
                 {
                     "source_id": 3,
-                    "title": "Tamil Nadu: Bumper sugarcane harvest brings cheer to farmers in Trichy ahead of Pongal - ANI News",
-                    "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNWFM1SUVzem9mWjBMMjdpSkpYR20tV1BvYUhsOWhSclNjRlJtTWZTT2t4bkxtR3NJUWpnU1Babk9ucHdqTDRXdzFxTGVsaDRNc3ZhQzdLQmZIUXNwVnNVWjJuc3pyYm11TWlpTmdtYlhTRElNZDBLT2g5UDBveC1xQ083LW5GT01FdXBROVhTcjVIdFZfS0dUOVRobHBXX096NDFPb3c1TWF5UGZoa2FBNlRSMmFYVE4wQmRuY3RxR0hpNDhNNFJMSUxoYjlZZWg4YjNraS1tLVI3UGs1c0hLNTk4MA?oc=5",
-                    "publisher": "ANI News",
+                    "title": "Tamil Nadu: Bumper sugarcane harvest brings cheer to farmers in Trichy ahead of Pongal - ChiniMandi",
+                    "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNTBlOG5DaEpLZzgzZVZ6RlJVZmJ3RmpjSlFNZFg1cEp3ZE9pNm9SWmJZZ3lWeW5JRFlzSmxmT2RHTWNiZmMxTkljaXZxTXJuRkFoZ2VZUVh5RjJyNXg4VzRUZFkwUlZ3RnotVGltYzIzMEl5a2kxVVFsSDlJV0VqLXBFM1ZObkUyTElTUXBHel9iZGFUenROVzBaUHBQdjh0bW1zd1RPa2VMN1JHMXdiREYyNA?oc=5",
+                    "publisher": "ChiniMandi",
                     "published_date": "Thu, 08 Jan 2026 08:00:00 GMT",
-                    "snippet": "Tamil Nadu: Bumper sugarcane harvest brings cheer to farmers in Trichy ahead of Pongal ANI News",
+                    "snippet": "Tamil Nadu: Bumper sugarcane harvest brings cheer to farmers in Trichy ahead of Pongal ChiniMandi",
                     "evidence_type": "Historical Business Indicator"
                 },
                 {
                     "source_id": 4,
-                    "title": "Farmers in Salem urge T.N. government to procure sugarcane for Pongal gift hampers - The Hindu",
-                    "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPYkhCMzRhdXlpLV9FT0pYaUw3TDlLSUhEblhna3dTYVRMX2FybXVZdGFXR0paTHlQb0kxR0Jwcy1RUHY1VkM4M1pDc0dVems2d2JfV3M2MUd4V3BtdjVVd3pHNzdEWWE0SHFKb3B1SEZ6TkZ3ZlpHend6VU5WVnpSMzB1eDBRLXh6OE1jMUtEaGpJVEtYMU8zODRBRkhTLU1ITlhnRTVvM2tqeDE5YVdCbGVWVHBzQVotZmNFbFl5U3BqLTBCUmQ4aUQ4UlU1NEFaU1owZS1ubmJGVnpuaS1CNtIB5wFBVV95cUxNNjR5bGlWdll4QWxzYTRxR1RNRElXSnlZODhPX0loYjlBRHBja2NZNHZNNXRhS2trWWZnNldYcU9yUjZpOVZlNXVWaUFkVVkwRXhRWEFjT29xdHBJcHF0ZmVaVVRZNUJ5MGxmVU1MT040X3VIR2xPRkxONkJrdmhDM0FlVDRtWUp4UjU4VmFQb2FHYlV3bXJNTUthaVVBbHNqSW5PclVIbC1wX0Y3bS1fSEd3SnhIOHdVQWhyMEdBODhoZ3NVc1o5RGZEZGRGdnJjR0M5RzN1LTkzM0hFOTRvYWM4MjFrZ0k?oc=5",
-                    "publisher": "The Hindu",
-                    "published_date": "Tue, 16 Dec 2025 08:00:00 GMT",
-                    "snippet": "Farmers in Salem urge T.N. government to procure sugarcane for Pongal gift hampers The Hindu",
+                    "title": "From Rs 3,000 To Rs 5,000? Demand Grows To Increase Tamil Nadu’s Pongal Gift Package - News18",
+                    "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNZjhmYjllOWdVZURFTEdJaXY1dUJjMkthem10a19LSWhXTDlSSUdZWnRzQ1NvRm03RDZrd3ZWLW9lNEQzOFRRa1ZfNkFnVWNvTDM3RUwwcDRGMG1ndnVGczRUdE5zVGs1X2hBUnBMOEY3ZnB3SUhPaUxBM0RYWWdrQjl6RHduazNoZjYwdFcyS0VINHlwMi1XblN2S3QxU1V6ZUt3aTdLRzM2di11ZXdGbk4yeFdfYTBmVmc2dUxVTHNvZnI3d1U3aUFPM1htMHFtLW10Nk55eVpBTmVja0d6ZUYwdW0xTjNiUGtz0gHwAUFVX3lxTE1fV0J3dHdoOUxlampPRFg5NXVZcjlCdV9nMVlqYklNTjhDTnVNejJ0LThpUTUyTXVVYkN3eXd1cy10NjBwa01GN1p0WWttdVFYbENKTVN2MExpa0RDWFZuVWNQZExVMmp5V3RKN1JCTEtpVUxKX0JVQ0RKcjNrWFBmT01ldDF2UVJSc3NsSUl6R0x0SmtPSGxhak9Dbk5jVXJEWlgzU3psYzNhQU1aOFREMjhwVzUyQUtSeW5mcFlwbU11YUJzVkxRdEMzMUI2Yk1oZFFpLVRsMzJUckRwVmRNM2VjV2psbjg2MVdNbnNMbg?oc=5",
+                    "publisher": "News18",
+                    "published_date": "Wed, 07 Jan 2026 08:00:00 GMT",
+                    "snippet": "From Rs 3,000 To Rs 5,000? Demand Grows To Increase Tamil Nadu’s Pongal Gift Package News18",
                     "evidence_type": "Historical Business Indicator"
                 }
             ]
@@ -160,7 +177,7 @@
             "market_demand": [],
             "sales_trends": [],
             "qualitative_business_outlook": "Insufficient Data",
-            "business_summary": "The supplied evidence is limited to a single historical news snippet regarding the Sabarimala Makaravilakku festival season schedule from December 2025. There are no independent, current, state-specific commercial indicators or retail data for the 2027 Sankranti/Pongal festival in Kerala. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
+            "business_summary": "The supplied evidence is weak and indirect, consisting of a single historical announcement regarding the Sabarimala Makaravilakku festival season dates from December 2025. There are no current, state-specific commercial indicators or independent business reports for the 2027 festival period in Kerala. Therefore, business outlook and metrics cannot be established. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
             "verified_revenue": null,
             "historical_revenue_mentions": [],
             "sources": [
@@ -184,13 +201,13 @@
             "market_demand": [
                 {
                     "source_id": 1,
-                    "finding": "Ahead of Sankranti in Bengaluru markets, there was a surge in crowds and prices.",
-                    "evidence_reference": "Ahead of Sankranti, Bengaluru markets witness a surge in crowds and prices"
+                    "finding": "Ahead of Sankranti, markets in Bengaluru experienced a surge in crowds and prices.",
+                    "evidence_reference": "Ahead of Sankranti, Bengaluru markets witness a surge in crowds and prices The Hindu"
                 }
             ],
             "sales_trends": [],
             "qualitative_business_outlook": "Insufficient Data",
-            "business_summary": "The supplied evidence consists of only one relevant current indicator from January 2026 describing pre-festival market crowds and price surges in Bengaluru, alongside an older 2025 traditional customs report. Because there are not at least two independent, current, state-specific commercial indicators, the qualitative business outlook is classified as Insufficient Data. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
+            "business_summary": "The supplied evidence consists of only one current market indicator from January 2026 showing a surge in crowds and prices ahead of Sankranti in Bengaluru, and one historical reference from January 2025. Because there are not at least two independent, current, state-specific commercial indicators, the qualitative business outlook is marked as Insufficient Data. No 2027 revenue figures are available. The 2027 qualitative outlook is classified as Insufficient Data because at least two independent current commercial indicators were not available in the supplied evidence.",
             "verified_revenue": null,
             "historical_revenue_mentions": [],
             "sources": [

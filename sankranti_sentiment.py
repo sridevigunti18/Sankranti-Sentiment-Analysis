@@ -6,6 +6,7 @@ import html
 import urllib.request
 import urllib.parse
 import urllib.error
+import urllib.parse as urlparse
 import xml.etree.ElementTree as ET
 
 from datetime import datetime, timezone, date
@@ -33,11 +34,15 @@ MAX_RESULTS_PER_QUERY = 5
 MAX_SOURCES_PER_STATE = 12
 REQUEST_DELAY_SECONDS = 1.2
 MAX_RETRIES = 3
+GEMINI_RETRIES = 4
+GEMINI_RETRY_BASE_SECONDS = 3
+URL_VALIDATION_TIMEOUT = 8
+VALIDATE_SOURCE_URLS = True
 MIN_ARTICLE_DATE = date(2025, 1, 1)
 # Evidence published from this date onward is considered current pre-festival context.
 # It is still not realized 2027 revenue unless the strict revenue checks pass.
 CURRENT_EVIDENCE_START = date(2026, 10, 1)
-OUTPUT_FILE = "sankranti_business_sentiment_report.json"
+OUTPUT_FILE = "sankranti_business_sentiment_report_v2.json"
 
 STATES = {
     "Andhra Pradesh": ["Sankranti", "Makar Sankranti"],
@@ -83,6 +88,24 @@ class EvidenceFinding(BaseModel):
     source_id: int = Field(description="ID of the source supporting this finding")
     finding: str = Field(description="A concise business-related finding")
     exact_quote: str = Field(description="Exact excerpt copied from source title or snippet")
+    impact_analysis: str = Field(description="Explain the likely or observed business impact, without adding unsupported facts")
+    affected_groups: List[str] = Field(default_factory=list, description="Groups directly mentioned or reasonably affected, such as farmers, consumers, traders")
+    impact_direction: Literal["Positive", "Negative", "Mixed", "Unclear"] = "Unclear"
+    confidence: Literal["High", "Medium", "Low"] = "Low"
+
+
+class CabinetPolicyAnalysis(BaseModel):
+    decision_title: Optional[str] = None
+    decision_date: Optional[str] = None
+    policy_area: Optional[str] = None
+    official_decision_summary: str
+    possible_local_economic_link: str
+    local_tension_context: str
+    affected_groups: List[str] = Field(default_factory=list)
+    impact_direction: Literal["Positive", "Negative", "Mixed", "Unclear"] = "Unclear"
+    source_ids: List[int] = Field(default_factory=list)
+    exact_evidence: List[str] = Field(default_factory=list)
+    confidence: Literal["High", "Medium", "Low", "Insufficient Data"] = "Insufficient Data"
 
 
 class StateBusinessAnalysis(BaseModel):
@@ -114,29 +137,37 @@ def initialize_gemini():
     return client
 
 
-def generate_structured_analysis(client, prompt):
-    """Generate and validate structured output with the official Google GenAI SDK."""
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            temperature=0.1,
-            response_mime_type="application/json",
-            response_schema=StateBusinessAnalysis,
-        ),
-    )
-
-    # The SDK may parse the Pydantic response automatically.
-    if response.parsed is not None:
-        if isinstance(response.parsed, StateBusinessAnalysis):
-            return response.parsed
-        return StateBusinessAnalysis.model_validate(response.parsed)
-
-    # Fallback: validate the JSON text returned by Gemini.
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
-
-    return StateBusinessAnalysis.model_validate_json(response.text)
+def generate_structured_analysis(client, prompt, response_model=StateBusinessAnalysis):
+    """Generate schema-validated JSON and retry temporary Gemini service errors."""
+    last_error = None
+    for attempt in range(GEMINI_RETRIES):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.1,
+                    response_mime_type="application/json",
+                    response_schema=response_model,
+                ),
+            )
+            if response.parsed is not None:
+                if isinstance(response.parsed, response_model):
+                    return response.parsed
+                return response_model.model_validate(response.parsed)
+            if not response.text:
+                raise ValueError("Gemini returned an empty response.")
+            return response_model.model_validate_json(response.text)
+        except Exception as error:
+            last_error = error
+            message = str(error).lower()
+            temporary = any(token in message for token in ("503", "unavailable", "429", "resource_exhausted", "high demand", "timeout", "500"))
+            if not temporary or attempt == GEMINI_RETRIES - 1:
+                raise
+            wait_seconds = GEMINI_RETRY_BASE_SECONDS * (2 ** attempt)
+            print(f"Gemini temporarily unavailable. Retry {attempt + 1}/{GEMINI_RETRIES - 1} in {wait_seconds}s...")
+            time.sleep(wait_seconds)
+    raise RuntimeError(f"Gemini analysis failed after retries: {last_error}")
 
 
 # ============================================================
@@ -342,6 +373,55 @@ def search_google_news(query):
 
 
 # ============================================================
+# SOURCE URL VALIDATION
+# ============================================================
+
+def validate_source_url(url):
+    """Check that a source URL responds and record its final redirect destination.
+
+    A successful HTTP response verifies reachability only; it does not prove
+    that the article content is accurate or fully accessible.
+    """
+    if not url or not url.lower().startswith(("http://", "https://")):
+        return {"url_valid": False, "url_status_code": None, "resolved_url": url, "url_validation_note": "Missing or unsupported URL scheme."}
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; SankrantiResearch/2.0)"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=URL_VALIDATION_TIMEOUT) as response:
+            status = getattr(response, "status", response.getcode())
+            resolved = response.geturl()
+            # Read a tiny amount so servers that stream the body begin responding.
+            response.read(256)
+            valid = 200 <= int(status) < 400
+            return {
+                "url_valid": valid,
+                "url_status_code": int(status),
+                "resolved_url": resolved,
+                "url_validation_note": "URL responded successfully; article relevance still requires content review." if valid else "URL returned an unsuccessful HTTP status.",
+            }
+    except urllib.error.HTTPError as error:
+        return {"url_valid": False, "url_status_code": error.code, "resolved_url": error.geturl(), "url_validation_note": f"HTTP error {error.code}; source retained but not treated as URL-verified."}
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
+        return {"url_valid": False, "url_status_code": None, "resolved_url": url, "url_validation_note": f"URL check failed: {str(error)[:180]}"}
+
+
+def enrich_source_metadata(source):
+    source = dict(source)
+    source["evidence_type"] = classify_source_evidence(source)
+    if VALIDATE_SOURCE_URLS:
+        source.update(validate_source_url(source.get("url", "")))
+    else:
+        source.update({"url_valid": None, "url_status_code": None, "resolved_url": source.get("url"), "url_validation_note": "URL validation disabled."})
+    source["source_quality"] = "Reachable" if source.get("url_valid") else "Unverified URL"
+    host = urlparse.urlparse(source.get("resolved_url") or source.get("url") or "").hostname or ""
+    source["official_government_domain"] = host.lower().endswith((".gov.in", ".nic.in")) or host.lower() in {"pib.gov.in", "india.gov.in"}
+    return source
+
+
+# ============================================================
 # COLLECT BUSINESS RESEARCH
 # ============================================================
 
@@ -399,6 +479,12 @@ def validate_findings(findings, sources):
                 "source_id": finding.source_id,
                 "finding": finding.finding,
                 "evidence_reference": finding.exact_quote,
+                "impact_analysis": finding.impact_analysis,
+                "affected_groups": finding.affected_groups,
+                "impact_direction": finding.impact_direction,
+                "confidence": finding.confidence,
+                "source_url_verified": bool(source.get("url_valid")),
+                "evidence_type": source.get("evidence_type"),
             })
 
     return valid_findings
@@ -570,11 +656,8 @@ def analyze_state(model, state, research):
 
     sources = []
     for index, item in enumerate(research, start=1):
-        sources.append({
-            "source_id": index,
-            **item,
-            "evidence_type": classify_source_evidence(item),
-        })
+        enriched = enrich_source_metadata(item)
+        sources.append({"source_id": index, **enriched})
 
     prompt_sources = [
         {
@@ -584,6 +667,9 @@ def analyze_state(model, state, research):
             "published_date": item["published_date"],
             "snippet": item["snippet"],
             "url": item["url"],
+            "evidence_type": item.get("evidence_type"),
+            "url_valid": item.get("url_valid"),
+            "url_validation_note": item.get("url_validation_note"),
         }
         for item in sources
     ]
@@ -614,6 +700,12 @@ Evidence rules:
 - Do not treat national figures as state-level figures.
 - Demand, price increases, production values and forecasts are not realized revenue.
 - If the supplied evidence is weak or indirect, say so in business_summary.
+- For every finding, explain the mechanism of impact on the named business sector.
+  Distinguish observed impact from a plausible implication; never present a possibility as fact.
+- Identify affected groups only when supported by the source; otherwise use an empty list.
+- Assign confidence based on source specificity, recency, and directness of evidence.
+- A source with an inaccessible URL may be discussed cautiously but must be marked
+  as not URL-verified in the final report; do not claim that URL reachability proves accuracy.
 - A source published before 1 October 2026 is a historical indicator for this
   analysis, not current pre-festival evidence for the 2027 festival.
 - A policy proposal, subsidy proposal or government consideration is not proof
@@ -736,6 +828,201 @@ SOURCES:
 
 
 # ============================================================
+# REGIONAL QUALITATIVE SENTIMENT
+# ============================================================
+
+def calculate_regional_sentiment(state_results):
+    """Aggregate state outlooks separately from revenue; unknown states are not scored."""
+    score_map = {"Positive": 1, "Neutral": 0, "Negative": -1}
+    scored = [
+        {"state": item.get("state"), "sentiment": item.get("qualitative_business_outlook"),
+         "score": score_map[item.get("qualitative_business_outlook")]}
+        for item in state_results
+        if item.get("qualitative_business_outlook") in score_map
+    ]
+    if not scored:
+        return {
+            "classification": "Insufficient Data",
+            "average_score": None,
+            "states_with_directional_evidence": 0,
+            "states_in_scope": len(STATES),
+            "state_contributions": [],
+            "method": "Equal-weight average of state sentiment scores: Positive=+1, Neutral=0, Negative=-1. Insufficient Data states are excluded and coverage is disclosed.",
+        }
+    average = sum(item["score"] for item in scored) / len(scored)
+    if average >= 0.25:
+        label = "Positive"
+    elif average <= -0.25:
+        label = "Negative"
+    else:
+        label = "Neutral"
+    return {
+        "classification": label,
+        "average_score": round(average, 3),
+        "states_with_directional_evidence": len(scored),
+        "states_in_scope": len(STATES),
+        "state_contributions": scored,
+        "method": "Equal-weight average of state sentiment scores: Positive=+1, Neutral=0, Negative=-1. Insufficient Data states are excluded and coverage is disclosed. This is a qualitative evidence score, not a revenue estimate.",
+    }
+
+
+# ============================================================
+# UNION CABINET POLICY AND LOCAL CONTEXT RESEARCH
+# ============================================================
+
+def collect_union_cabinet_policy_sources():
+    """Find policy reporting relevant to agriculture, procurement and local markets.
+
+    This deliberately does not assume which Cabinet decision the evaluator meant.
+    Only sourced, explicit links are reported; otherwise the result is Insufficient Data.
+    """
+    queries = [
+        '"Union Cabinet" (agriculture OR farmers OR procurement OR MSP OR sugarcane) site:pib.gov.in after:2024-12-31',
+        '"Cabinet approves" (agriculture OR farmers OR food procurement OR rural) India site:pib.gov.in after:2024-12-31',
+        '"Union Cabinet" (farmers OR procurement OR subsidy) (Telangana OR Andhra Pradesh OR Tamil Nadu OR Kerala OR Karnataka) after:2024-12-31',
+    ]
+    collected = []
+    for query in queries:
+        print("Policy research:", query)
+        for item in search_google_news(query):
+            if not item.get("url") or not item.get("title"):
+                continue
+            if is_duplicate_article(item, collected):
+                continue
+            published = parse_published_date(item.get("published_date", ""))
+            if not published or date.fromisoformat(published) < MIN_ARTICLE_DATE:
+                continue
+            collected.append(item)
+        time.sleep(REQUEST_DELAY_SECONDS)
+    return [enrich_source_metadata(item) for item in collected[:10]]
+
+
+def analyze_union_cabinet_policy(client, policy_sources):
+    if not policy_sources:
+        return {
+            "status": "Insufficient Data",
+            "decision_title": None,
+            "decision_date": None,
+            "policy_area": None,
+            "official_decision_summary": "No relevant Union Cabinet decision could be verified from the collected sources.",
+            "possible_local_economic_link": "No local economic link is asserted because supporting evidence was not found.",
+            "local_tension_context": "Insufficient Data. No connection to local tensions is inferred without direct, reliable reporting.",
+            "affected_groups": [],
+            "impact_direction": "Unclear",
+            "confidence": "Insufficient Data",
+            "sources": [],
+        }
+
+    indexed = [{"source_id": i, **item} for i, item in enumerate(policy_sources, 1)]
+    prompt = f"""
+You are a cautious public-policy research analyst. Review the supplied reporting
+for an actual Union Cabinet decision that could be relevant to agricultural,
+procurement, rural-market or festival-related business conditions in the five
+project states: Andhra Pradesh, Telangana, Tamil Nadu, Kerala and Karnataka.
+
+Critical safeguards:
+- Do not guess which decision a reviewer intended.
+- Do not invent a decision, date, policy detail, state-level implementation,
+  economic effect, protest, conflict or local tension.
+- Prefer an official PIB/government source for the decision itself. News reports
+  can provide local context but must not replace the official decision record.
+- Explain the chain from decision to state/local effect only if each link is
+  supported by the supplied sources. Separate confirmed facts from possible effects.
+- Address local tensions only if a source explicitly documents a tension, dispute,
+  protest or conflict and directly connects it to the decision. Otherwise say
+  "No verified connection found".
+- Cite source_ids and exact excerpts from supplied titles/snippets.
+- If the sources do not establish a relevant Cabinet decision, return null title/date,
+  confidence Insufficient Data, and clearly explain the evidence gap.
+
+Return the requested structured schema.
+
+SOURCES:
+{json.dumps(indexed, ensure_ascii=False, indent=2)}
+"""
+    try:
+        analysis = generate_structured_analysis(client, prompt, CabinetPolicyAnalysis)
+        source_map = {item["source_id"]: item for item in indexed}
+        verified_evidence = []
+        for source_id, quote in zip(analysis.source_ids, analysis.exact_evidence):
+            source = source_map.get(source_id)
+            if not source:
+                continue
+            full_text = normalized_text(source.get("title", "") + " " + source.get("snippet", ""))
+            quote_text = normalized_text(quote)
+            if quote_text and len(quote_text) >= 10 and quote_text in full_text:
+                verified_evidence.append({
+                    "source_id": source_id,
+                    "exact_evidence": quote,
+                    "url_valid": source.get("url_valid"),
+                })
+        official_evidence_ids = {
+            item["source_id"] for item in indexed
+            if item.get("official_government_domain")
+        }
+        has_official_decision_source = any(
+            item["source_id"] in official_evidence_ids
+            for item in verified_evidence
+        )
+        supported = bool(verified_evidence) and has_official_decision_source
+        result = analysis.model_dump()
+        result["status"] = "Evidence Available" if supported else "Insufficient Data"
+        result["official_decision_source_verified"] = has_official_decision_source
+        result["verified_evidence"] = verified_evidence
+        result["sources"] = indexed
+        if not supported:
+            result["decision_title"] = None
+            result["decision_date"] = None
+            result["confidence"] = "Insufficient Data"
+            result["official_decision_summary"] = "No relevant Union Cabinet decision was verified against an official government source in the collected evidence."
+            result["possible_local_economic_link"] = "No local economic link is asserted without a verified official decision and supporting local evidence."
+            result["local_tension_context"] = "No verified connection found. Local tensions are not inferred from policy announcements alone."
+        return result
+    except Exception as error:
+        return {
+            "status": "Analysis Error",
+            "decision_title": None,
+            "decision_date": None,
+            "policy_area": None,
+            "official_decision_summary": f"Policy analysis could not be completed: {str(error)[:300]}",
+            "possible_local_economic_link": "Not assessed because the analysis failed.",
+            "local_tension_context": "No connection is inferred.",
+            "affected_groups": [],
+            "impact_direction": "Unclear",
+            "confidence": "Insufficient Data",
+            "verified_evidence": [],
+            "sources": indexed,
+        }
+
+
+# ============================================================
+# REPORT QUALITY METRICS
+# ============================================================
+
+def build_report_quality(state_results, policy_result):
+    all_sources = [source for result in state_results for source in result.get("sources", [])]
+    total = len(all_sources)
+    reachable = sum(1 for source in all_sources if source.get("url_valid") is True)
+    inaccessible = sum(1 for source in all_sources if source.get("url_valid") is False)
+    findings = sum(
+        len(result.get("consumer_spending", []))
+        + len(result.get("market_demand", []))
+        + len(result.get("sales_trends", []))
+        for result in state_results
+    )
+    return {
+        "state_source_count": total,
+        "url_reachable_count": reachable,
+        "url_unverified_or_inaccessible_count": inaccessible,
+        "url_validation_coverage_percent": round((reachable / total) * 100, 1) if total else 0.0,
+        "validated_observation_count": findings,
+        "states_with_analysis_errors": [r["state"] for r in state_results if r.get("status") == "Analysis Error"],
+        "union_cabinet_policy_status": policy_result.get("status", "Insufficient Data"),
+        "quality_note": "HTTP reachability confirms only that a URL responded; it does not independently validate article accuracy, completeness, or the truth of its claims.",
+    }
+
+
+# ============================================================
 # REGIONAL REVENUE CONSOLIDATION
 # ============================================================
 
@@ -798,7 +1085,14 @@ def main():
         result = analyze_state(model, state, research)
         state_results.append(result)
 
+    print("\nResearching Union Cabinet policy context...")
+    policy_sources = collect_union_cabinet_policy_sources()
+    print("Policy sources collected:", len(policy_sources))
+    policy_context = analyze_union_cabinet_policy(model, policy_sources)
+
     regional_revenue = calculate_regional_revenue(state_results)
+    regional_sentiment = calculate_regional_sentiment(state_results)
+    report_quality = build_report_quality(state_results, policy_context)
     report = {
         "project_name": "Sankranti Business Sentiment Analysis",
         "festival": "Sankranti and Pongal",
@@ -807,7 +1101,7 @@ def main():
         "currency": "INR",
         "revenue_unit": "Crores",
         "research_scope": "Five South Indian states: Andhra Pradesh, Telangana, Tamil Nadu, Kerala and Karnataka",
-        "research_method": "Date-filtered Google News RSS collection, strict festival/state/business relevance checks, duplicate removal, historical/current evidence labeling and structured Google Gemini analysis using the official Google GenAI SDK",
+        "research_method": "Date-filtered Google News RSS collection, state/festival/business relevance screening, duplicate removal, source URL reachability checks, evidence classification, detailed Gemini impact analysis, separate Union Cabinet policy research and deterministic revenue validation using the official Google GenAI SDK",
         "classification_thresholds": {
             "positive": "Above ₹10 crore",
             "neutral": "₹5 crore to ₹10 crore inclusive",
@@ -816,6 +1110,15 @@ def main():
         },
         "states": state_results,
         "regional_revenue": regional_revenue,
+        "regional_qualitative_sentiment": regional_sentiment,
+        "union_cabinet_policy_context": policy_context,
+        "report_quality": report_quality,
+        "revenue_interpretation": {
+            "realized_2027_revenue": "Only accepted when a source published in/after 2027 explicitly reports actual festival-specific 2027 revenue.",
+            "historical_revenue": "Shown as a separate historical benchmark and never added to 2027 totals.",
+            "forecast_revenue": "Not calculated unless a source explicitly reports a forecast; any such forecast must remain separate from realized revenue.",
+            "regional_total": "A complete five-state total is unavailable unless all five state figures pass strict verification.",
+        },
         "important_limitation": (
             "The 2027 festival is upcoming. Historical revenue mentions are listed separately and never counted as 2027 revenue. "
             "Verified 2027 revenue requires a source published in or after the festival year, an explicit 2027 period, "
@@ -826,7 +1129,8 @@ def main():
             "1 October 2026 is labeled historical for the 2027 outlook. Policy proposals are not treated as realized "
             "commercial activity. A directional qualitative outlook requires at least two independent current "
             "state-specific commercial sources with validated findings. Finding evidence_reference values are excerpts "
-            "from supplied headlines/snippets, not independently verified full-article quotations."
+            "from supplied headlines/snippets, not independently verified full-article quotations. "
+            "URL checks establish reachability only, not article truth. A Union Cabinet decision is accepted only when supported by a matching official government-domain source; local tensions are reported only when explicitly documented."
         ),
     }
 
